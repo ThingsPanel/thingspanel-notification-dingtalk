@@ -14,9 +14,7 @@ jobs:
         working-directory: release
         run: |
           set -euo pipefail
-          for name in thingspanel-dingtalk-1.0.1-{darwin-arm64,linux-arm64,linux-amd64}.zip publisher.pub; do
-            curl --fail --silent --show-error --retry 3 --continue-at - -o "$name" "https://r.thingspanel.cn/downloads/notification/dingtalk-robot/1.0.1/$name"
-          done
+          python3 fetch.py
           sha256sum --check SHA256SUMS
       - name: Add missing archives to the existing release
         working-directory: release
