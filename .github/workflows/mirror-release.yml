@@ -1,0 +1,31 @@
+name: Verify and mirror DingTalk packages
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mirror:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download signed packages and verify pinned checksums
+        working-directory: release
+        run: |
+          set -euo pipefail
+          for name in thingspanel-dingtalk-1.0.1-{darwin-arm64,linux-arm64,linux-amd64}.zip publisher.pub; do
+            curl --fail --silent --show-error --retry 3 --continue-at - -o "$name" "https://r.thingspanel.cn/downloads/notification/dingtalk-robot/1.0.1/$name"
+          done
+          sha256sum --check SHA256SUMS
+      - name: Add missing archives to the existing release
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for name in *.zip; do
+            if ! gh release view v1.0.1 --json assets --jq '.assets[].name' | grep -Fxq "$name"; then
+              gh release upload v1.0.1 "$name"
+            fi
+          done
